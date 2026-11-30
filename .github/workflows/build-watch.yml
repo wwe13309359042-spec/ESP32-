@@ -5,12 +5,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - ".github/workflows/**"
-
-env:
-  SRC_URL: https://aka.doubaocdn.com/s/8uYL6b9bXp
-  PROJ_DIR: noemie_watch_esp32s3
 
 jobs:
   build:
@@ -18,38 +12,38 @@ jobs:
     container:
       image: espressif/idf:v5.4.5
     steps:
-      - name: Fetch project source
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show project tree
         shell: bash
         run: |
           set -e
           git config --global --add safe.directory '*'
-          curl -fL --retry 3 --max-time 180 "$SRC_URL" -o /tmp/src.zip
-          ls -l /tmp/src.zip
-          unzip -q /tmp/src.zip -d "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE/$PROJ_DIR"
-          echo "--- project tree ---"
-          find . -maxdepth 2 -type f | sort
+          pwd
+          ls -la
+          echo "--- components ---"
+          ls components
           echo "--- idf ---"
           idf.py --version
 
-      - name: Build firmware (esp32s3, LVGL)
+      - name: Build firmware (esp32s3, LVGL 9)
         shell: bash
         run: |
           set -e
-          cd "$GITHUB_WORKSPACE/$PROJ_DIR"
           . "$IDF_PATH/export.sh"
           idf.py set-target esp32s3
           idf.py build
           echo "--- outputs ---"
-          ls -lh build/*.bin build/bootloader/*.bin build/partition_table/*.bin
+          ls -lh build/*.bin
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: noemie-watch-firmware
           path: |
-            noemie_watch_esp32s3/build/*.bin
-            noemie_watch_esp32s3/build/bootloader/bootloader.bin
-            noemie_watch_esp32s3/build/partition_table/partition-table.bin
-            noemie_watch_esp32s3/build/flash_args
+            build/*.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/flash_args
           if-no-files-found: error
