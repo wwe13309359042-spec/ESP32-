@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS
+        "gesture.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        event_bus
+        touch
+        esp_timer
+        freertos
+)
