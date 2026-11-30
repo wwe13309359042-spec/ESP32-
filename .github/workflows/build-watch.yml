@@ -11,33 +11,32 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: espressif/idf:v5.4.5
+      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Show project tree
+      - name: Prepare
         shell: bash
         run: |
-          set -e
           git config --global --add safe.directory '*'
-          pwd
-          ls -la
-          echo "--- components ---"
-          ls components
-          echo "--- idf ---"
+          . "$IDF_PATH/export.sh"
           idf.py --version
+          python --version
+          ls -la
+          ls components
 
-      - name: Build firmware (esp32s3, LVGL 9)
+      - name: Build firmware
         shell: bash
         run: |
-          set -e
+          set -o pipefail
           . "$IDF_PATH/export.sh"
-          idf.py set-target esp32s3
-          idf.py build
-          echo "--- outputs ---"
+          idf.py build 2>&1 | tee /tmp/build.log
+          tail -40 /tmp/build.log
           ls -lh build/*.bin
 
       - name: Upload firmware artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: noemie-watch-firmware
@@ -46,4 +45,5 @@ jobs:
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/flash_args
-          if-no-files-found: error
+            /tmp/build.log
+          if-no-files-found: warn
