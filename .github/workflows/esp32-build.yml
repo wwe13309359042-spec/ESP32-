@@ -1,16 +1,7 @@
-name: Xiaozhi ESP32-S3 Build
+name: Xiaozhi NiceMCU-S3-2.8IPS Build
 
 on:
   workflow_dispatch:
-    inputs:
-      board:
-        description: "board dir under main/boards"
-        required: false
-        default: "bread-compact-wifi-lcd"
-      variant:
-        description: "build name in config.json (must match exactly)"
-        required: false
-        default: "bread-compact-wifi-lcd"
   push:
     branches:
       - main
@@ -18,31 +9,29 @@ on:
       - ".github/workflows/**"
 
 env:
-  XIAOZHI_REF: v2.6.0
+  SRC_REPO: https://github.com/NiceMCU-01/xiaozhi-esp32.git
+  BOARD: nicemcu-s3-2.8ips
+  VARIANT: nicemcu-s3-2.8ips
 
 jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: espressif/idf:release-v6.1
-    env:
-      BOARD: ${{ github.event.inputs.board || 'bread-compact-wifi-lcd' }}
-      VARIANT: ${{ github.event.inputs.variant || 'bread-compact-wifi-lcd' }}
+      image: espressif/idf:v6.0.2
     steps:
-      - name: Fetch source code
+      - name: Fetch NiceMCU xiaozhi source
         shell: bash
         run: |
           set -e
           git config --global --add safe.directory '*'
-          git clone --depth 1 --branch "$XIAOZHI_REF" https://github.com/78/xiaozhi-esp32.git "$GITHUB_WORKSPACE/src"
+          git clone --depth 1 "$SRC_REPO" "$GITHUB_WORKSPACE/src"
           cd "$GITHUB_WORKSPACE/src"
           git submodule update --init --recursive --depth 1 || true
           echo "--- env ---"
           idf.py --version || true
-          python --version || true
-          echo "board=$BOARD variant=$VARIANT"
+          ls main/boards/nicemcu-s3-2.8ips/
 
-      - name: Build firmware
+      - name: Build firmware (ST7789 320x240, zh-CN)
         shell: bash
         run: |
           set -e
@@ -55,7 +44,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: xiaozhi-${{ env.VARIANT }}-firmware
+          name: nicemcu-s3-2.8ips-firmware
           path: |
             src/build/merged-binary.bin
             src/build/bootloader/bootloader.bin
