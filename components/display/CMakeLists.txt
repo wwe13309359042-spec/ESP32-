@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "display.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        lvgl
+        esp_timer
+        esp_lcd
+        driver
+        board
+)
