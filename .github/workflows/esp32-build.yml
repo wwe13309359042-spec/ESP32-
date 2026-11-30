@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       board:
-        description: "board dir under main/boards (default: bread-compact-wifi)"
+        description: "board dir under main/boards"
         required: false
-        default: "bread-compact-wifi"
+        default: "bread-compact-wifi-lcd"
       variant:
         description: "build name in config.json (must match exactly)"
         required: false
-        default: "bread-compact-wifi"
+        default: "bread-compact-wifi-lcd"
   push:
     branches:
       - main
@@ -26,8 +26,8 @@ jobs:
     container:
       image: espressif/idf:release-v6.1
     env:
-      BOARD: ${{ github.event.inputs.board || 'bread-compact-wifi' }}
-      VARIANT: ${{ github.event.inputs.variant || 'bread-compact-wifi' }}
+      BOARD: ${{ github.event.inputs.board || 'bread-compact-wifi-lcd' }}
+      VARIANT: ${{ github.event.inputs.variant || 'bread-compact-wifi-lcd' }}
     steps:
       - name: Fetch source code
         shell: bash
