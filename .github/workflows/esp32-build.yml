@@ -1,0 +1,53 @@
+name: Xiaozhi ESP32-S3 Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      board:
+        description: "board name (default: bread-compact-wifi)"
+        required: false
+        default: "bread-compact-wifi"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/**"
+
+env:
+  XIAOZHI_REPO: https://github.com/78/xiaozhi-esp32.git
+  XIAOZHI_REF: v2.6.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    env:
+      BOARD: ${{ github.event.inputs.board || 'bread-compact-wifi' }}
+    steps:
+      - name: Fetch source code
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$XIAOZHI_REF" "$XIAOZHI_REPO" /project
+          cd /project
+          git submodule update --init --recursive --depth 1 || true
+          echo "version: $(git describe --tags --always)"
+          echo "board: $BOARD"
+
+      - name: Build firmware
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          cd /project
+          python scripts/build.py "$BOARD"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp -v build/merged-binary.bin "$GITHUB_WORKSPACE/out/" || true
+          cp -v build/*.bin "$GITHUB_WORKSPACE/out/" || true
+          ls -l "$GITHUB_WORKSPACE/out"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-${{ env.BOARD }}-firmware
+          path: out/
+          if-no-files-found: error
