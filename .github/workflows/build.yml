@@ -20,8 +20,8 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=c2db157be9f92880426bdc322fc3f1f67bb4bb83badf87640bdd9765418f36a9
-          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/ScaringSesame -o /tmp/src.b64
+          SHA=9c340e0c6833874552955d6c8b0bfed84e9e270d74ac080aba49646a9b65caf5
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/SyphilisGatorade -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
@@ -49,7 +49,6 @@ jobs:
             0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
             0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
           grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -30 || true
-          ls -l out || true
 
       - name: Publish to firmware branch
         if: always()
