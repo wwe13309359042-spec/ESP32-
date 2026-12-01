@@ -20,16 +20,16 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=0171842bb7f4073b283ebd6525ba6c5a2f22c1276461e53ea536e0685c2b0827
+          SHA=6e3d8105d4536dddfca544ec242ffa5171e44916826822a09571404a13643492
           ok=0
-          for u in https://paste.c-net.org/WalnutsHandbook; do
+          for u in https://paste.c-net.org/CrybabyHollow; do
             curl -fsSL --retry 2 --max-time 60 "$u" -o /tmp/src.b64 || continue
             base64 -d /tmp/src.b64 > /tmp/src.tgz 2>/dev/null || continue
             if echo "$SHA  /tmp/src.tgz" | sha256sum -c -; then ok=1; break; fi
           done
           [ "$ok" = "1" ] || { echo NO_SOURCE; exit 1; }
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          grep -n 's_files\[10\]' /tmp/proj/main/main.c || true
+          ls -l /tmp/proj /tmp/proj/main
 
       - name: Build
         shell: bash
@@ -46,12 +46,19 @@ jobs:
           cp build/bootloader/bootloader.bin out/ 2>/dev/null || true
           cp build/partition_table/partition-table.bin out/ 2>/dev/null || true
           cp build/ota_data_initial.bin out/ 2>/dev/null || true
-          cp build/nicemcu_s3_base.bin out/app.bin 2>/dev/null || true
+          cp build/*.bin out/ 2>/dev/null || true
+          rm -f out/bootloader.bin out/partition-table.bin out/ota_data_initial.bin 2>/dev/null || true
+          cp build/bootloader/bootloader.bin out/ 2>/dev/null || true
+          cp build/partition_table/partition-table.bin out/ 2>/dev/null || true
+          cp build/ota_data_initial.bin out/ 2>/dev/null || true
+          APP=$(ls build/*.bin | grep -v -E 'bootloader|partition' | head -1)
+          echo "APP=$APP" >> /tmp/build.log
+          [ -n "$APP" ] && cp "$APP" out/app.bin
           python -m esptool --chip esp32s3 merge_bin -o out/merged_full.bin \
             --flash_mode dio --flash_freq 80m --flash_size 16MB \
             0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
             0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
-          grep -E 'error:|BUILD_EXIT' /tmp/build.log | head -20 || true
+          grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -30 || true
           ls -l out || true
 
       - name: Publish to firmware branch
