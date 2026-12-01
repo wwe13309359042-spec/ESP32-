@@ -20,8 +20,8 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=9c340e0c6833874552955d6c8b0bfed84e9e270d74ac080aba49646a9b65caf5
-          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/SyphilisGatorade -o /tmp/src.b64
+          SHA=e52d53d73c85dfc3b7450b0b81d0b6cd3534b800a67c6ce21697804349330f02
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/WildwindTanks -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
