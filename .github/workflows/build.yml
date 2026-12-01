@@ -20,16 +20,16 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=2937c4df713759fcd93a998d78bd52dd01d3207a4283fb1c726996a09fb42e9f
+          SHA=0171842bb7f4073b283ebd6525ba6c5a2f22c1276461e53ea536e0685c2b0827
           ok=0
-          for u in https://paste.c-net.org/WolekMartimmy https://paste.c-net.org/DeedeeMacaulay; do
+          for u in https://paste.c-net.org/WalnutsHandbook; do
             curl -fsSL --retry 2 --max-time 60 "$u" -o /tmp/src.b64 || continue
             base64 -d /tmp/src.b64 > /tmp/src.tgz 2>/dev/null || continue
             if echo "$SHA  /tmp/src.tgz" | sha256sum -c -; then ok=1; break; fi
           done
           [ "$ok" = "1" ] || { echo NO_SOURCE; exit 1; }
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          grep -n 'dirent.h' /tmp/proj/main/main.c || true
+          grep -n 's_files\[10\]' /tmp/proj/main/main.c || true
 
       - name: Build
         shell: bash
@@ -67,6 +67,7 @@ jobs:
           git checkout -B firmware
           mkdir -p fw
           cp /tmp/build.log fw/build.log 2>/dev/null || true
+          rm -f fw/NOBIN.txt
           cp /tmp/proj/out/merged_full.bin fw/ 2>/dev/null || echo nobin > fw/NOBIN.txt
           ls -l fw || true
           git add -f fw
