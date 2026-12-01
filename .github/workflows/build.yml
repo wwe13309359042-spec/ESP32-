@@ -20,14 +20,10 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=41d9801351bca42488420f9bae57b6aac50995d320b3f44759327ff905afdff2
-          ok=0
-          for u in https://paste.c-net.org/LibidoLiking; do
-            curl -fsSL --retry 2 --max-time 60 "$u" -o /tmp/src.b64 || continue
-            base64 -d /tmp/src.b64 > /tmp/src.tgz 2>/dev/null || continue
-            if echo "$SHA  /tmp/src.tgz" | sha256sum -c -; then ok=1; break; fi
-          done
-          [ "$ok" = "1" ] || { echo NO_SOURCE; exit 1; }
+          SHA=70c5685bfa2716d8e50dcd89be76016002b1ce1a5fc47fe06ff183a7288dadfa
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/SmallsRosebud -o /tmp/src.b64
+          base64 -d /tmp/src.b64 > /tmp/src.tgz
+          echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
 
       - name: Build
@@ -70,7 +66,6 @@ jobs:
           cp /tmp/build.log fw/build.log 2>/dev/null || true
           rm -f fw/NOBIN.txt
           cp /tmp/proj/out/merged_full.bin fw/ 2>/dev/null || echo nobin > fw/NOBIN.txt
-          ls -l fw || true
           git add -f fw
           git commit -m "ci build $(date -u +%Y-%m-%dT%H%M)" || true
           git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
