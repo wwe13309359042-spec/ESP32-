@@ -20,11 +20,17 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          curl -L --retry 3 -o /tmp/src.tgz https://temp.sh/NHknm/src.tgz
-          ls -l /tmp/src.tgz
-          mkdir -p /tmp/proj
-          tar xzf /tmp/src.tgz -C /tmp/proj
-          find /tmp/proj -maxdepth 2 -type f | sort
+          set -x
+          SHA=9450ddf9c6e0502c8a579dcbd067413fb7f7339f92248c3e345cd52b7d20e89a
+          ok=0
+          for u in https://paste.c-net.org/DeedeeMacaulay https://termbin.com/qefl; do
+            curl -fsSL --retry 2 --max-time 60 "$u" -o /tmp/src.b64 || continue
+            base64 -d /tmp/src.b64 > /tmp/src.tgz 2>/dev/null || continue
+            if echo "$SHA  /tmp/src.tgz" | sha256sum -c -; then ok=1; break; fi
+          done
+          [ "$ok" = "1" ] || { echo NO_SOURCE; exit 1; }
+          mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
+          find /tmp/proj -type f | sort
 
       - name: Build
         shell: bash
@@ -46,13 +52,17 @@ jobs:
             --flash_mode dio --flash_freq 80m --flash_size 16MB \
             0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
             0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
-          ls -l /tmp/proj/out || true
+          tail -20 /tmp/build.log
+          ls -l out || true
 
       - name: Publish to firmware branch
         if: always()
         shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd $GITHUB_WORKSPACE
+          cd $GITHUB_WORKSPACE || exit 0
+          git config --global --add safe.directory '*'
           git config user.name "esp32-ci"
           git config user.email "ci@local"
           git checkout -B firmware
@@ -61,4 +71,5 @@ jobs:
           cp /tmp/proj/out/merged_full.bin fw/ 2>/dev/null || echo nobin > fw/NOBIN.txt
           git add -f fw
           git commit -m "ci build $(date -u +%Y-%m-%dT%H%M)" || true
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
           git push -f origin firmware
