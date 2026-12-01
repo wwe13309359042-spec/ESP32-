@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           SHA=1193494dd76f28d0aa84f8625e864ef64f9db8334ce8cc761eeb50b0044d49b1
-          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/RowanScotty -o /tmp/src.b64
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/ChokeDelegate -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
