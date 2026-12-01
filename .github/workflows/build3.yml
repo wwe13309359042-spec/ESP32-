@@ -16,7 +16,6 @@ jobs:
       options: --user root
     steps:
       - uses: actions/checkout@v4
-
       - name: Fetch source
         shell: bash
         run: |
@@ -25,14 +24,11 @@ jobs:
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          ls -l /tmp/proj /tmp/proj/main
-
       - name: Build
         shell: bash
         continue-on-error: true
         run: |
           cd /tmp/proj
-          git config --global --add safe.directory '*'
           . $IDF_PATH/export.sh
           : > /tmp/build.log
           idf.py set-target esp32s3 >> /tmp/build.log 2>&1
@@ -49,9 +45,7 @@ jobs:
             --flash_mode dio --flash_freq 80m --flash_size 16MB \
             0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
             0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
-          grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -30 || true
-
-      - name: Publish to probe branch
+      - name: Publish
         if: always()
         shell: bash
         env:
@@ -66,6 +60,6 @@ jobs:
           cp /tmp/build.log probe/build.log 2>/dev/null || true
           cp /tmp/proj/out/merged_full.bin probe/ 2>/dev/null || echo nobin > probe/NOBIN.txt
           git add -f probe
-          git commit -m "ci build probe2 $(date -u +%Y-%m-%dT%H%M)" || true
+          git commit -m "ci probe $(date -u +%Y-%m-%dT%H%M)" || true
           git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
           git push -f origin probe
