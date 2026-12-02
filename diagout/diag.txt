@@ -1,0 +1,7 @@
+== paste c-net ==
+code=200 size=30052
+H4sIAAAAAAAAA+xbW3MT15bmuX/FHufUFNRYlm1h
+== raw github ==
+code=404
+== httpbin ==
+code=200
