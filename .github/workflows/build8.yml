@@ -19,12 +19,11 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=17208bdafb225008f2dcd5b1d485b0d04bb0725e8d4feb9d0473754c54fd9528
-          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/PoolsChurch -o /tmp/src.b64
+          SHA=63410cc1a64e7f2a1cfe2c726d45711c26fce4ab1d2bbc1be92621cec630f860
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/JohnsonMedical -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          ls -l /tmp/proj/main
       - name: Build
         shell: bash
         continue-on-error: true
@@ -47,7 +46,7 @@ jobs:
             0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
             0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
           grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -40 || true
-      - name: Publish to memt branch
+      - name: Publish
         if: always()
         shell: bash
         env:
