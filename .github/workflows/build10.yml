@@ -23,15 +23,12 @@ jobs:
           : > /tmp/all.log
           exec >> /tmp/all.log 2>&1
           set -x
-          echo "STEP start $(date -u)"
-          SHA=6e875482292e45dce567e3fa02b7d9b6d57b148a640cbdd559e47880bddfa581
-          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/GuiltyDelaware -o /tmp/src.b64
-          echo "curl=$?"
-          ls -l /tmp/src.b64
+          SHA=a7ec2177efbba1651c4e06fc87c3eebe6998deb3279286e16c0c9a7256e9e6ee
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/JeopardyInject -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          ls -l /tmp/proj /tmp/proj/main
+          ls -l /tmp/proj
           cd /tmp/proj
           . $IDF_PATH/export.sh
           idf.py set-target esp32s3

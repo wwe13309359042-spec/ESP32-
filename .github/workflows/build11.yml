@@ -23,8 +23,8 @@ jobs:
           : > /tmp/all.log
           exec >> /tmp/all.log 2>&1
           set -x
-          SHA=47644c575dec089030e221ee018ccfaa67cd533727b8eccba12e26cbbe4b5e5a
-          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/PlatedBrief -o /tmp/src.b64
+          SHA=8c3e36c7f3929d4fdc617570ab0213c524d857f038d30157040e251a0654e0a8
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/MonksBeach -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
@@ -59,7 +59,6 @@ jobs:
           mkdir -p lv
           cp /tmp/all.log lv/build.log 2>/dev/null || echo none > lv/build.log
           cp /tmp/proj/out/merged_full.bin lv/ 2>/dev/null || echo nobin > lv/NOBIN.txt
-          cp /tmp/proj/sdkconfig lv/sdkconfig.txt 2>/dev/null || true
           git add -f lv
           git commit -m "ci lv $(date -u +%Y-%m-%dT%H%M)" || true
           git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
