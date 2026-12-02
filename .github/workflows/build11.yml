@@ -1,0 +1,66 @@
+name: lvgl probe build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.4.5
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        continue-on-error: true
+        run: |
+          : > /tmp/all.log
+          exec >> /tmp/all.log 2>&1
+          set -x
+          SHA=47644c575dec089030e221ee018ccfaa67cd533727b8eccba12e26cbbe4b5e5a
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/PlatedBrief -o /tmp/src.b64
+          base64 -d /tmp/src.b64 > /tmp/src.tgz
+          echo "$SHA  /tmp/src.tgz" | sha256sum -c -
+          mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
+          cd /tmp/proj
+          . $IDF_PATH/export.sh
+          idf.py set-target esp32s3
+          idf.py build
+          echo "BUILD_EXIT=$?"
+          mkdir -p out
+          cp build/bootloader/bootloader.bin out/ || true
+          cp build/partition_table/partition-table.bin out/ || true
+          cp build/ota_data_initial.bin out/ || true
+          APP=$(ls build/*.bin 2>/dev/null | grep -v -E 'bootloader|partition-table' | head -1)
+          echo "APP=$APP"
+          [ -n "$APP" ] && cp "$APP" out/app.bin
+          python -m esptool --chip esp32s3 merge_bin -o out/merged_full.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
+            0xd000 out/ota_data_initial.bin 0x20000 out/app.bin || true
+          ls -l out || true
+      - name: Publish
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd $GITHUB_WORKSPACE || exit 0
+          git config --global --add safe.directory '*'
+          git config user.name "esp32-ci"
+          git config user.email "ci@local"
+          git checkout -B lv
+          mkdir -p lv
+          cp /tmp/all.log lv/build.log 2>/dev/null || echo none > lv/build.log
+          cp /tmp/proj/out/merged_full.bin lv/ 2>/dev/null || echo nobin > lv/NOBIN.txt
+          cp /tmp/proj/sdkconfig lv/sdkconfig.txt 2>/dev/null || true
+          git add -f lv
+          git commit -m "ci lv $(date -u +%Y-%m-%dT%H%M)" || true
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
+          git push -f origin lv
