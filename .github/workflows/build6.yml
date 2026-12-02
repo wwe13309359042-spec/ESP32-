@@ -1,0 +1,67 @@
+name: lvgl probe build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.4.5
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch source
+        shell: bash
+        run: |
+          SHA=065669c2d972f568edfb29283197d1457260a25b06ac58190430cb51c615c300
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/ProuderPatterns -o /tmp/src.b64
+          base64 -d /tmp/src.b64 > /tmp/src.tgz
+          echo "$SHA  /tmp/src.tgz" | sha256sum -c -
+          mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
+          ls -l /tmp/proj /tmp/proj/main
+      - name: Build
+        shell: bash
+        continue-on-error: true
+        run: |
+          cd /tmp/proj
+          . $IDF_PATH/export.sh
+          : > /tmp/build.log
+          idf.py set-target esp32s3 >> /tmp/build.log 2>&1
+          idf.py build >> /tmp/build.log 2>&1
+          echo "BUILD_EXIT=$?" >> /tmp/build.log
+          mkdir -p out
+          cp build/bootloader/bootloader.bin out/ 2>/dev/null || true
+          cp build/partition_table/partition-table.bin out/ 2>/dev/null || true
+          cp build/ota_data_initial.bin out/ 2>/dev/null || true
+          APP=$(ls build/*.bin 2>/dev/null | grep -v -E 'bootloader|partition-table' | head -1)
+          echo "APP=$APP" >> /tmp/build.log
+          [ -n "$APP" ] && cp "$APP" out/app.bin
+          python -m esptool --chip esp32s3 merge_bin -o out/merged_full.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
+            0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
+          grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -40 || true
+      - name: Publish to lv branch
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd $GITHUB_WORKSPACE || exit 0
+          git config --global --add safe.directory '*'
+          git config user.name "esp32-ci"
+          git config user.email "ci@local"
+          git checkout -B lv
+          mkdir -p lv
+          cp /tmp/build.log lv/build.log 2>/dev/null || true
+          cp /tmp/proj/out/merged_full.bin lv/ 2>/dev/null || echo nobin > lv/NOBIN.txt
+          git add -f lv
+          git commit -m "ci lv $(date -u +%Y-%m-%dT%H%M)" || true
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
+          git push -f origin lv
