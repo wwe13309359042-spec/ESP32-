@@ -35,17 +35,18 @@ jobs:
           idf.py build >> /tmp/build.log 2>&1
           echo "BUILD_EXIT=$?" >> /tmp/build.log
           mkdir -p out
-          cp build/bootloader/bootloader.bin out/ 2>/dev/null || true
-          cp build/partition_table/partition-table.bin out/ 2>/dev/null || true
-          cp build/ota_data_initial.bin out/ 2>/dev/null || true
           APP=$(ls build/*.bin 2>/dev/null | grep -v -E 'bootloader|partition-table' | head -1)
           echo "APP=$APP" >> /tmp/build.log
-          [ -n "$APP" ] && cp "$APP" out/app.bin
+          ARGS="0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin"
+          if [ -f build/ota_data_initial.bin ]; then ARGS="$ARGS 0xf000 build/ota_data_initial.bin"; fi
+          APPADDR=0x10000
+          if [ -f partitions.csv ] && grep -q ota_0 partitions.csv; then APPADDR=0x20000; fi
+          ARGS="$ARGS $APPADDR $APP"
+          echo "MERGE $ARGS" >> /tmp/build.log
           python -m esptool --chip esp32s3 merge_bin -o out/merged_full.bin \
-            --flash_mode dio --flash_freq 80m --flash_size 16MB \
-            0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
-            0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
-          grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -40 || true
+            --flash_mode dio --flash_freq 80m --flash_size 16MB $ARGS >> /tmp/build.log 2>&1 || true
+          cp "$APP" out/app.bin 2>/dev/null || true
+          ls -l out >> /tmp/build.log
       - name: Publish
         if: always()
         shell: bash
