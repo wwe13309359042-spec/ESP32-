@@ -19,12 +19,11 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=f879b331c24f188b4d6846047dc42bb89d544c7766ca2b71be84d41e7e1a7981
-          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/ScuffleRackets -o /tmp/src.b64
+          SHA=dd671e670273de3642af15fb8c50a43b4b45dbc28a3d51f683b5700dffee5a37
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/HaywireCrosses -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          ls -l /tmp/proj /tmp/proj/main /tmp/proj/main/assets
       - name: Build
         shell: bash
         continue-on-error: true
