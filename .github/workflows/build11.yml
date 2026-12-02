@@ -23,14 +23,16 @@ jobs:
           : > /tmp/all.log
           exec >> /tmp/all.log 2>&1
           set -x
-          SHA=8c3e36c7f3929d4fdc617570ab0213c524d857f038d30157040e251a0654e0a8
-          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/MonksBeach -o /tmp/src.b64
+          SHA=6edbfd20307ab4efa12c2112191e900a2d3c1c2d5d0b31d9a2baabadb9200139
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/UptightStalling -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
           cd /tmp/proj
           . $IDF_PATH/export.sh
           idf.py set-target esp32s3
+          echo "=== LV cfg ==="
+          grep -E "^CONFIG_LV_(USE_|MEM_|COLOR)" sdkconfig | head -20
           idf.py build
           echo "BUILD_EXIT=$?"
           mkdir -p out
