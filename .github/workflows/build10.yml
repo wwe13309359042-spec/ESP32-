@@ -23,14 +23,14 @@ jobs:
           : > /tmp/all.log
           exec >> /tmp/all.log 2>&1
           set -x
-          SHA=8b4ad94c0476dd295537c375bc2795bf23740f28cc9313a934b770836d2afee4
-          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/ApplaudDrank -o /tmp/src.b64
+          SHA=0b5f972e3faa5b0badcd3d91f2cf364fa7c78d4958682697a84536daa7fd1ce8
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/AdditionStandish -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
           ls -l /tmp/proj
           cd /tmp/proj
-          printf '\ntarget_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error -Wno-error=format -Wno-error=format-extra-args)\n' >> main/CMakeLists.txt
+          printf '\ntarget_compile_options(${COMPONENT_LIB} PRIVATE -Wno-error -Wno-error=format)\n' >> main/CMakeLists.txt
           . $IDF_PATH/export.sh
           idf.py set-target esp32s3
           idf.py build
