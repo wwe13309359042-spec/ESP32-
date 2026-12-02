@@ -1,17 +1,8 @@
-name: lvgl probe build (retired)
-
+name: disabled-build6
 on:
   workflow_dispatch:
-
-permissions:
-  contents: write
-
 jobs:
-  skip:
+  noop:
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4.5
-      options: --user root
     steps:
-      - name: note
-        run: echo "superseded by build11.yml (single owner of lv branch)"
+      - run: echo disabled

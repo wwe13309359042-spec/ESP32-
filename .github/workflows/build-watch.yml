@@ -1,59 +1,8 @@
-name: Noemie Watch ESP32-S3 Build
-
+name: disabled-build-watch
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: write
-
 jobs:
-  build:
+  noop:
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4.5
-      options: --user root
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Build firmware
-        shell: bash
-        run: |
-          set -o pipefail
-          git config --global --add safe.directory '*'
-          . "$IDF_PATH/export.sh"
-          idf.py build 2>&1 | tee /tmp/build.log
-
-      - name: Upload firmware artifact
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: noemie-watch-firmware
-          path: |
-            build/*.bin
-            build/bootloader/bootloader.bin
-            build/partition_table/partition-table.bin
-            build/flash_args
-          if-no-files-found: error
-
-      - name: Publish build log to repo
-        if: always()
-        shell: bash
-        run: |
-          git config --global --add safe.directory '*'
-          git config user.email "ci@local"
-          git config user.name "ci"
-          {
-            echo "idf: $(idf.py --version 2>&1 | tail -1)"
-            echo '```'
-            grep -inE "error|fatal|undefined reference|failed" /tmp/build.log | head -60
-            echo '...tail...'
-            tail -60 /tmp/build.log
-            echo '```'
-          } > ci-log.txt
-          git add -f ci-log.txt
-          git commit -m "ci: log $(date -u +%H%M%S)" || true
-          git push origin HEAD:main || true
+      - run: echo disabled

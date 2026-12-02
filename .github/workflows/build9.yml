@@ -1,48 +1,8 @@
-name: net diag
-
+name: disabled-build9
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
-
-permissions:
-  contents: write
-
 jobs:
-  diag:
+  noop:
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4.5
-      options: --user root
     steps:
-      - uses: actions/checkout@v4
-      - name: probe
-        shell: bash
-        run: |
-          {
-          echo "== paste c-net =="
-          curl -s -o /tmp/p.b64 -w "code=%{http_code} size=%{size_download}\n" --max-time 60 https://paste.c-net.org/GuiltyDelaware || echo "curl fail $?"
-          head -c 40 /tmp/p.b64 2>/dev/null; echo
-          echo "== raw github =="
-          curl -s -o /dev/null -w "code=%{http_code}\n" --max-time 30 https://raw.githubusercontent.com/wwe13309359042-spec/ESP32-/main/README.md
-          echo "== httpbin =="
-          curl -s -o /dev/null -w "code=%{http_code}\n" --max-time 30 https://httpbin.org/get
-          } > /tmp/diag.txt 2>&1
-          cat /tmp/diag.txt
-      - name: publish
-        if: always()
-        shell: bash
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd $GITHUB_WORKSPACE || exit 0
-          git config --global --add safe.directory '*'
-          git config user.name ci
-          git config user.email ci@local
-          git checkout -B diagout
-          mkdir -p diagout
-          cp /tmp/diag.txt diagout/ 2>/dev/null || echo none > diagout/diag.txt
-          git add -f diagout
-          git commit -m "diag" || true
-          git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
-          git push -f origin diagout
+      - run: echo disabled

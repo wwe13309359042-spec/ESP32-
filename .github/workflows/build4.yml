@@ -1,18 +1,8 @@
-name: hitbox fix build (disabled auto)
-
+name: disabled-build4
 on:
   workflow_dispatch:
-
-permissions:
-  contents: write
-
 jobs:
-  build:
+  noop:
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4.5
-      options: --user root
     steps:
-      - uses: actions/checkout@v4
-      - name: Skip
-        run: echo "superseded by build10.yml"
+      - run: echo disabled
