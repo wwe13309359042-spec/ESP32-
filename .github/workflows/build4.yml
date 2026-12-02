@@ -1,4 +1,4 @@
-name: hitbox fix build
+name: wifi final (fh) build
 
 on:
   push:
@@ -19,12 +19,12 @@ jobs:
       - name: Fetch source
         shell: bash
         run: |
-          SHA=3da0c28accd4ab7f84adb0ae7096552d22b1c81164005561772753db513efb36
-          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/LickedStraub -o /tmp/src.b64
+          SHA=034a39b9e2435cde1b5c38e9b08d3150b57855671b18aa5b7b16ebafc173ce58
+          curl -fsSL --retry 3 --max-time 60 https://paste.c-net.org/WhistlerBlooded -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
-          ls -l /tmp/proj /tmp/proj/main
+          ls /tmp/proj
       - name: Build
         shell: bash
         continue-on-error: true
@@ -36,18 +36,18 @@ jobs:
           idf.py build >> /tmp/build.log 2>&1
           echo "BUILD_EXIT=$?" >> /tmp/build.log
           mkdir -p out
-          cp build/bootloader/bootloader.bin out/ 2>/dev/null || true
-          cp build/partition_table/partition-table.bin out/ 2>/dev/null || true
-          cp build/ota_data_initial.bin out/ 2>/dev/null || true
           APP=$(ls build/*.bin 2>/dev/null | grep -v -E 'bootloader|partition-table' | head -1)
           echo "APP=$APP" >> /tmp/build.log
-          [ -n "$APP" ] && cp "$APP" out/app.bin
+          ARGS="0x0 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin"
+          if [ -f build/ota_data_initial.bin ]; then ARGS="$ARGS 0xf000 build/ota_data_initial.bin"; fi
+          APPADDR=0x10000
+          if [ -f partitions.csv ] && grep -q ota_0 partitions.csv; then APPADDR=0x20000; fi
+          ARGS="$ARGS $APPADDR $APP"
           python -m esptool --chip esp32s3 merge_bin -o out/merged_full.bin \
-            --flash_mode dio --flash_freq 80m --flash_size 16MB \
-            0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
-            0xf000 out/ota_data_initial.bin 0x20000 out/app.bin >> /tmp/build.log 2>&1 || true
+            --flash_mode dio --flash_freq 80m --flash_size 16MB $ARGS >> /tmp/build.log 2>&1 || true
+          ls -l out >> /tmp/build.log
           grep -E 'error:|BUILD_EXIT|APP=' /tmp/build.log | head -30 || true
-      - name: Publish to fh branch
+      - name: Publish
         if: always()
         shell: bash
         env:
