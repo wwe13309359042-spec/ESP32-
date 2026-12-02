@@ -1,0 +1,59 @@
+name: lvgl conf diag
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.4.5
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        shell: bash
+        continue-on-error: true
+        run: |
+          : > /tmp/diag.txt
+          exec >> /tmp/diag.txt 2>&1
+          SHA=8c3e36c7f3929d4fdc617570ab0213c524d857f038d30157040e251a0654e0a8
+          curl -fsSL --max-time 120 https://paste.c-net.org/MonksBeach -o /tmp/src.b64
+          base64 -d /tmp/src.b64 > /tmp/src.tgz
+          echo "$SHA  /tmp/src.tgz" | sha256sum -c -
+          mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
+          cd /tmp/proj
+          . $IDF_PATH/export.sh
+          idf.py set-target esp32s3
+          echo "=== sdkconfig LV ==="
+          grep -E "^CONFIG_LV_" sdkconfig | grep -iE "STDLIB|MALLOC|SPRINTF|STRING|MEM_" 
+          echo "=== lv_conf_internal kick ==="
+          sed -n 1,60p managed_components/lvgl__lvgl/src/lv_conf_internal.h
+          echo "=== lv_mem_core_builtin head ==="
+          sed -n 1,40p managed_components/lvgl__lvgl/src/stdlib/builtin/lv_mem_core_builtin.c | grep -nE "#if|#include|LV_USE_STDLIB"
+          echo "=== where is lv_mem_init called/defined ==="
+          grep -rn "void lv_mem_init" managed_components/lvgl__lvgl/src | head
+          echo "=== main conf path ==="
+          ls -l main/lv_conf.h && grep -n "STDLIB" main/lv_conf.h
+          echo "=== LV_CONF_SKIP? ==="
+          grep -rn "LV_CONF_SKIP" managed_components/lvgl__lvgl/env_support/cmake/esp.cmake managed_components/lvgl__lvgl/CMakeLists.txt 2>/dev/null | head
+      - name: publish
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd $GITHUB_WORKSPACE || exit 0
+          git config --global --add safe.directory '*'
+          git config user.name ci
+          git config user.email ci@local
+          git checkout -B lvdiag
+          mkdir -p lvdiag
+          cp /tmp/diag.txt lvdiag/diag.txt 2>/dev/null || echo none > lvdiag/diag.txt
+          git add -f lvdiag
+          git commit -m diag || true
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git
+          git push -f origin lvdiag
