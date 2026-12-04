@@ -23,8 +23,8 @@ jobs:
           : > /tmp/all.log
           exec >> /tmp/all.log 2>&1
           set -x
-          SHA=1fc0775237efef5447254ebdd397e4b32c901082597faf580fb967daedbbc998
-          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/MarcoTroubles -o /tmp/src.b64
+          SHA=2963e0d80ecf2c8321cd22235ac3e1244d1e2ff93c7fce45053fd7022c265b91
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 120 https://paste.c-net.org/RulerLeaned -o /tmp/src.b64
           base64 -d /tmp/src.b64 > /tmp/src.tgz
           echo "$SHA  /tmp/src.tgz" | sha256sum -c -
           mkdir -p /tmp/proj && tar xzf /tmp/src.tgz -C /tmp/proj
