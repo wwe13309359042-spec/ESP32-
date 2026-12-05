@@ -1,0 +1,38 @@
+name: build-usb9
+on:
+  push:
+    branches: [ usb9 ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with ESP-IDF v5.4.5
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.5
+          target: esp32s3
+          path: esp32s3-watch-src
+
+      - name: Merge full binary
+        run: |
+          python3 -m pip install --quiet esptool
+          cd esp32s3-watch-src
+          mkdir -p out
+          cp build/bootloader/bootloader.bin out/
+          cp build/partition_table/partition-table.bin out/
+          cp build/ota_data_initial.bin out/
+          cp build/nicemcu_s3_wifi_rebuild.bin out/app.bin
+          python3 -m esptool --chip esp32s3 merge_bin -o out/merged_full.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            0x0 out/bootloader.bin 0x8000 out/partition-table.bin \
+            0xf000 out/ota_data_initial.bin 0x20000 out/app.bin
+          ls -l out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fw9
+          path: esp32s3-watch-src/out/merged_full.bin

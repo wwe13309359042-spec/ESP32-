@@ -1,0 +1,42 @@
+第九版 · U 盘模式（文件仓库）
+================================
+
+本版在第八版桌面版基础上，只加了一个功能：让手机通过 Type-C 把这块表识别成 U 盘，直接往里粘贴文件。
+
+新增内容
+--------
+1. 应用列表最后新增入口「文件仓库」（需往下滑一格）。
+2. 进入后点「开启 U 盘模式」，ESP32-S3 用原生 USB（Type-C，GPIO19/20）跑 TinyUSB MSC，
+   把 flash 的 storage 分区（7.2MB，FAT + 磨损均衡）当 U 盘暴露出去。
+3. 手机用数据线接上后，文件管理器里会出现一个 U 盘，可以直接粘贴、删除文件。
+4. 退出：按一下 BOOT 键（GPIO0）。
+5. 页面会显示当前状态和失败原因（如果存储挂载失败会直接标明）。
+
+技术实现（可核查）
+------------------
+- 新增 main/usb_disk.c、main/usb_disk.h
+- 组件依赖：espressif/esp_tinyusb 2.4.0（main/idf_component.yml）
+- 关键配置：CONFIG_TINYUSB_MSC_ENABLED=y（sdkconfig.defaults）
+- storage 分区：partitions.csv 里 0x920000 起、0x6E0000（7.2MB），格式化为 FAT
+- 进入 U 盘模式后，主循环停止调用 lv_timer_handler()，LVGL 完全停手。
+  原因：flash 写入期间会关 cache，LVGL 读字库会触发 cache 冲突直接 panic，所以必须冻结。
+  因此写入时屏幕不动是正常现象，不是死机。
+
+烧录
+----
+merged_full.bin 整个刷到地址 0x0（16MB flash、DIO、80MHz）。
+
+重要提醒
+--------
+1. 开启 U 盘模式后，TinyUSB 占用 USB PHY，电脑/手机看不到原来的串口。
+   要重新烧录：按住 BOOT 键再按复位进下载模式，ROM 的 USB 会接管，可以正常烧。
+2. 手机 OTG 供电约 500mA，屏幕+背光+WiFi 峰值接近这个数，
+   如果插上后反复重启，说明供电不够，接电池再试。
+3. 首次进入会自动格式化 storage 分区为 FAT，之前该分区没有文件系统，不会丢数据。
+4. 本版代码编译通过（ESP-IDF v5.4.5 / LVGL 9.2.2，app 2.06MB / 3MB 分区），
+   但未在实机上验证手机端识别与写入，属待验证项。
+
+校验
+----
+app 镜像：2205952 字节
+merged_full.bin：2337024 字节
